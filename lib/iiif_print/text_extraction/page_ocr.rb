@@ -29,12 +29,21 @@ module IiifPrint
         outfile + '.hocr'
       end
 
+      # Reads the words, then deletes the preprocessed image and the hOCR, and points
+      #   path back at the source. The preprocessed image's dimensions are kept
+      #   for #width and #height first.
       def load_words
+        source = @path
         preprocess_image
         html_path = run_ocr
         reader = IiifPrint::TextExtraction::HOCRReader.new(html_path)
         @words = reader.words
         @plain = reader.text
+        identify
+      ensure
+        IiifPrint.remove_scratch_dir(html_path)
+        IiifPrint.remove_scratch_dir(@path, keep: source)
+        @path = source
       end
 
       def words
