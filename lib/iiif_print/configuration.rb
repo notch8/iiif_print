@@ -197,6 +197,17 @@ module IiifPrint
     # @return [String, nil]
     attr_accessor :ocr_preprocess_options
 
+    ##
+    # Gaussian blur sigma for preparing the image Tesseract reads with libvips
+    # (the `vips` command) instead of ImageMagick: grayscale, then this blur.
+    # 1 matches ocr_preprocess_options "-colorspace gray -blur 0x1" at a
+    # fraction of ImageMagick's time and memory on large scans. Takes
+    # precedence over ocr_preprocess_options; if libvips fails, ImageMagick
+    # is used.
+    #
+    # @return [Numeric, nil]
+    attr_accessor :ocr_preprocess_vips_blur_sigma
+
     attr_writer :uv_config_path
     ##
     # According to https://github.com/samvera/hyrax/wiki/Hyrax-Management-Guide#universal-viewer-config

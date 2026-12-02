@@ -3,6 +3,8 @@ require 'tmpdir'
 
 module IiifPrint
   class ImageTool
+    class CommandError < StandardError; end
+
     attr_accessor :path
 
     def initialize(path)
@@ -35,6 +37,21 @@ module IiifPrint
       raise 'JP2 output not yet supported' if destination.end_with?('jp2')
       return convert_image(jp2_to_tiff(@path), destination, monochrome, options) if jp2?
       convert_image(@path, destination, monochrome, options)
+    end
+
+    # Write an 8-bit grayscale, Gaussian-blurred TIFF with libvips.
+    # @param destination [String] Path to the output TIFF
+    # @param sigma [Numeric] Gaussian blur sigma
+    # @raise [CommandError] when a command fails
+    def vips_gray_blur(destination, sigma)
+      source = jp2? ? jp2_to_tiff(@path) : @path
+      gray = "#{destination}.gray.v"
+      [['colourspace', source, gray, 'b-w'], ['gaussblur', gray, destination, sigma.to_s]].each do |args|
+        output, status = Open3.capture2e('vips', *args)
+        raise CommandError, "vips #{args.first} failed (#{status}): #{output.lines.last(3).join}" unless status.success?
+      end
+    ensure
+      FileUtils.rm_f([gray, (source unless source == @path)].compact)
     end
 
     private
