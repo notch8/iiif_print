@@ -354,5 +354,19 @@ module IiifPrint
     return true if skip_these_endings.empty?
     !path.downcase.end_with?(*skip_these_endings.map(&:downcase))
   end
+
+  ##
+  # Delete the directory a scratch file was written into with Dir.mktmpdir.
+  #
+  # @param file [String, nil] path of the scratch file
+  # @param keep [String, nil] a path that must survive, such as the caller's source file
+  #
+  # Only a direct child of Dir.tmpdir is deleted, so a file anywhere else, or Dir.tmpdir itself,
+  # is left alone.
+  def self.remove_scratch_dir(file, keep: nil)
+    return if file.blank? || file == keep
+    dir = File.dirname(file)
+    FileUtils.rm_rf(dir) if File.dirname(dir) == Dir.tmpdir
+  end
 end
 # rubocop:enable Metrics/ModuleLength, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity

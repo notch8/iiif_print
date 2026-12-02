@@ -1,6 +1,50 @@
 require 'spec_helper'
 
 RSpec.describe IiifPrint do
+  describe '.remove_scratch_dir' do
+    let(:sandbox) { Dir.mktmpdir }
+
+    before do
+      sandbox
+      allow(Dir).to receive(:tmpdir).and_return(sandbox)
+    end
+
+    after { FileUtils.rm_rf(sandbox) }
+
+    it "deletes the Dir.mktmpdir a file was written into" do
+      file = File.join(Dir.mktmpdir, 'scratch.tif')
+      FileUtils.touch(file)
+      described_class.remove_scratch_dir(file)
+      expect(Dir.exist?(File.dirname(file))).to be false
+    end
+
+    it "leaves the directory of the file to keep" do
+      file = File.join(Dir.mktmpdir, 'source.tif')
+      FileUtils.touch(file)
+      described_class.remove_scratch_dir(file, keep: file)
+      expect(File.exist?(file)).to be true
+    end
+
+    it "leaves a directory that is not a direct child of Dir.tmpdir" do
+      file = File.join(Dir.mktmpdir, 'nested', 'scratch.tif')
+      FileUtils.mkdir_p(File.dirname(file))
+      FileUtils.touch(file)
+      described_class.remove_scratch_dir(file)
+      expect(File.exist?(file)).to be true
+    end
+
+    it "leaves Dir.tmpdir itself" do
+      file = File.join(sandbox, 'scratch.tif')
+      FileUtils.touch(file)
+      described_class.remove_scratch_dir(file)
+      expect(File.exist?(file)).to be true
+    end
+
+    it "ignores nil" do
+      expect { described_class.remove_scratch_dir(nil) }.not_to raise_error
+    end
+  end
+
   describe '.skip_splitting_pdf_files_that_end_with_these_texts' do
     subject { described_class }
     it { is_expected.to respond_to :skip_splitting_pdf_files_that_end_with_these_texts }

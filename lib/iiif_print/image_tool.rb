@@ -24,7 +24,8 @@ module IiifPrint
 
     # Convert source image to image at destination path, inferring file type
     #   from destination file extension.  In case of JP2 files, create
-    #   intermediate file using OpenJPEG 2000 that ImageMagick can use.
+    #   intermediate file using OpenJPEG 2000 that ImageMagick can use, and
+    #   delete it once the conversion finishes or fails.
     #   Only outputs monochrome output if monochrome is true, destination
     #   format is TIFF.
     # @param destination [String] Path to output / destination file
@@ -33,8 +34,11 @@ module IiifPrint
     #   given, they replace the monochrome options
     def convert(destination, monochrome = false, options: nil)
       raise 'JP2 output not yet supported' if destination.end_with?('jp2')
-      return convert_image(jp2_to_tiff(@path), destination, monochrome, options) if jp2?
-      convert_image(@path, destination, monochrome, options)
+      return convert_image(@path, destination, monochrome, options) unless jp2?
+      intermediate = jp2_to_tiff(@path)
+      convert_image(intermediate, destination, monochrome, options)
+    ensure
+      IiifPrint.remove_scratch_dir(intermediate, keep: @path)
     end
 
     private

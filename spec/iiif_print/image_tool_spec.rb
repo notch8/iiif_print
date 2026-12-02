@@ -105,6 +105,36 @@ describe IiifPrint::ImageTool do
       expect(described_class.new(dest).metadata[:color]).to eq 'gray'
     end
 
+    describe "the JP2 intermediate" do
+      let(:dest_dir) { Dir.mktmpdir }
+      let(:dest) { File.join(dest_dir, 'mono.tif') }
+      let(:scratch_dirs) { [] }
+
+      before do
+        dest_dir
+        allow(Dir).to receive(:mktmpdir).and_wrap_original do |original, *args, &block|
+          original.call(*args, &block).tap { |dir| scratch_dirs << dir }
+        end
+      end
+
+      after { FileUtils.rm_rf(dest_dir) }
+
+      it "is deleted once the conversion is done" do
+        described_class.new(gray_jp2).convert(dest, true)
+        expect(File.exist?(dest)).to be true
+        expect(scratch_dirs).not_to be_empty
+        expect(scratch_dirs).to all(satisfy { |dir| !Dir.exist?(dir) })
+      end
+
+      it "is deleted when the conversion fails" do
+        tool = described_class.new(gray_jp2)
+        allow(tool).to receive(:convert_image).and_raise(RuntimeError, 'convert failed')
+        expect { tool.convert(dest, true) }.to raise_error(RuntimeError, 'convert failed')
+        expect(scratch_dirs).not_to be_empty
+        expect(scratch_dirs).to all(satisfy { |dir| !Dir.exist?(dir) })
+      end
+    end
+
     # Not yet supported to use this tool to make JP2, for now the only
     #   component in IiifPrint doing that is
     #   IiifPrint::JP2DerivativeService
