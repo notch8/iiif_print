@@ -109,13 +109,18 @@ module IiifPrint
     end
 
     # convert JP2 source/primary file to PDF derivative, via
-    #   opj_decompress to intermediate TIFF, then ImageMagick6 convert
+    #   opj_decompress to intermediate TIFF, then ImageMagick6 convert;
+    #   the intermediate is deleted afterward
     def jp2_convert
+      source_path = @source_path
       # jp2 source -> intermediate
       intermediate_path = jp2_to_intermediate
       @source_path = intermediate_path
       # intermediate -> PDF
       im_convert
+    ensure
+      IiifPrint.remove_scratch_dir(intermediate_path, keep: source_path)
+      @source_path = source_path
     end
 
     def mime_type_for(extension)
