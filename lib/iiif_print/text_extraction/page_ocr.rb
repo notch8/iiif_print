@@ -81,8 +81,18 @@ module IiifPrint
         tool = IiifPrint::ImageTool.new(@path)
         return if tool.metadata[:color] == 'monochrome' && tool.metadata[:content_type] != 'image/jp2'
         intermediate_path = File.join(Dir.mktmpdir, 'monochrome-interim.tif')
-        tool.convert(intermediate_path, true, options: IiifPrint.config.ocr_preprocess_options)
+        tool.convert(intermediate_path, true, options: IiifPrint.config.ocr_preprocess_options) unless vips_preprocess(tool, intermediate_path)
         @path = intermediate_path
+      end
+
+      def vips_preprocess(tool, destination)
+        sigma = IiifPrint.config.ocr_preprocess_vips_blur_sigma
+        return false if sigma.blank?
+        tool.vips_gray_blur(destination, sigma)
+        true
+      rescue IiifPrint::ImageTool::CommandError, SystemCallError => e
+        Rails.logger.warn("[PageOCR] libvips preprocessing failed, using ImageMagick: #{e.message}")
+        false
       end
     end
   end

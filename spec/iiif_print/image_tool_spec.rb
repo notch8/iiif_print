@@ -98,6 +98,19 @@ describe IiifPrint::ImageTool do
       expect(described_class.new(dest).metadata[:color]).to eq 'monochrome'
     end
 
+    it "grays and blurs with libvips into an 8-bit image, removing its intermediates" do
+      dest = File.join(Dir.mktmpdir, 'blurred.tif')
+      described_class.new(color_jp2).vips_gray_blur(dest, 1)
+      expect(described_class.new(dest).metadata).to include(color: 'gray', bits_per_component: 8)
+      expect(Dir.children(File.dirname(dest))).to eq ['blurred.tif']
+    end
+
+    it "raises when libvips fails" do
+      dest = File.join(Dir.mktmpdir, 'blurred.tif')
+      allow(Open3).to receive(:capture2e).and_return(['vips: error', instance_double(Process::Status, success?: false, to_s: 'exit 1')])
+      expect { described_class.new(gray_tiff).vips_gray_blur(dest, 1) }.to raise_error(described_class::CommandError, /vips colourspace/)
+    end
+
     it "uses the given options in place of the monochrome ones" do
       tool = described_class.new(gray_jp2)
       dest = File.join(Dir.mktmpdir, 'blurred.tif')
