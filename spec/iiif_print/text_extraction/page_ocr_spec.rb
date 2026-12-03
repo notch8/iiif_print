@@ -67,9 +67,60 @@ RSpec.describe IiifPrint::TextExtraction::PageOCR do
 
     it "reads words from the image those options make" do
       ocr = described_class.new(example_gray_tiff)
-      words = ocr.words
-      expect(IiifPrint::ImageTool.new(ocr.path).metadata[:color]).to eq 'gray'
-      expect(words).not_to be_empty
+      read_color = nil
+      allow(ocr).to receive(:run_ocr).and_wrap_original do |original|
+        read_color = IiifPrint::ImageTool.new(ocr.path).metadata[:color]
+        original.call
+      end
+      expect(ocr.words).not_to be_empty
+      expect(read_color).to eq 'gray'
+    end
+  end
+
+  describe "scratch files" do
+    include_context 'with recorded scratch dirs'
+
+    it "deletes the JP2 intermediate, the preprocessed image and the hOCR once the words are read" do
+      ocr = described_class.new(example_gray_jp2)
+      expect(ocr.words).not_to be_empty
+      expect(scratch_dirs.size).to eq 2
+      expect(scratch_dirs).to all(satisfy { |dir| !Dir.exist?(dir) })
+      expect(ocr.path).to eq example_gray_jp2
+    end
+
+    it "deletes them when reading the hOCR fails" do
+      ocr = described_class.new(example_gray_tiff)
+      allow(IiifPrint::TextExtraction::HOCRReader).to receive(:new).and_raise(RuntimeError, 'unreadable')
+      expect { ocr.words }.to raise_error(RuntimeError, 'unreadable')
+      expect(scratch_dirs.size).to eq 1
+      expect(scratch_dirs).to all(satisfy { |dir| !Dir.exist?(dir) })
+      expect(ocr.path).to eq example_gray_tiff
+    end
+
+    it "keeps a source that is itself in a Dir.mktmpdir" do
+      source_dir = Dir.mktmpdir
+      source = File.join(source_dir, 'ocr_mono.tiff')
+      FileUtils.cp(example_mono_tiff, source)
+      ocr = described_class.new(source)
+      expect(ocr.words).not_to be_empty
+      expect(File.exist?(source)).to be true
+      expect(scratch_dirs - [source_dir]).to all(satisfy { |dir| !Dir.exist?(dir) })
+    ensure
+      FileUtils.rm_rf(source_dir)
+    end
+
+    it "keeps the preprocessed image's dimensions for width, height and word_json" do
+      ocr = described_class.new(example_gray_tiff)
+      tool_paths = []
+      allow(IiifPrint::ImageTool).to receive(:new).and_wrap_original do |original, path|
+        tool_paths << path
+        original.call(path)
+      end
+      ocr.words
+      expect(tool_paths.last).not_to eq example_gray_tiff
+      expect { [ocr.width, ocr.height, ocr.word_json] }.not_to change(tool_paths, :size)
+      expect([ocr.width, ocr.height]).to eq [418, 1046]
+      expect(JSON.parse(ocr.word_json)['coords']).not_to be_empty
     end
   end
 
