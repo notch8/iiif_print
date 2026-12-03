@@ -108,14 +108,10 @@ describe IiifPrint::ImageTool do
     describe "the JP2 intermediate" do
       let(:dest_dir) { Dir.mktmpdir }
       let(:dest) { File.join(dest_dir, 'mono.tif') }
-      let(:scratch_dirs) { [] }
 
-      before do
-        dest_dir
-        allow(Dir).to receive(:mktmpdir).and_wrap_original do |original, *args, &block|
-          original.call(*args, &block).tap { |dir| scratch_dirs << dir }
-        end
-      end
+      before { dest_dir }
+
+      include_context 'with recorded scratch dirs'
 
       after { FileUtils.rm_rf(dest_dir) }
 

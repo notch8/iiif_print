@@ -21,6 +21,7 @@ EngineCart.load_application!
 require 'rspec/rails'
 require 'support/iiif_print_models'
 require 'support/controller_level_helpers'
+require 'support/scratch_dirs'
 require 'rspec/active_model/mocks'
 
 ActiveJob::Base.queue_adapter = :test

@@ -24,13 +24,11 @@ RSpec.describe IiifPrint::BaseDerivativeService do
 
   describe '#jp2_convert' do
     let(:jp2) { File.join(IiifPrint::GEM_PATH, 'spec', 'fixtures', 'files', 'ocr_gray.jp2') }
-    let(:scratch_dirs) { [] }
     let(:converted_from) { [] }
 
+    include_context 'with recorded scratch dirs'
+
     before do
-      allow(Dir).to receive(:mktmpdir).and_wrap_original do |original, *args, &block|
-        original.call(*args, &block).tap { |dir| scratch_dirs << dir }
-      end
       allow(service).to receive(:im_convert) { converted_from << service.instance_variable_get(:@source_path) }
       service.instance_variable_set(:@source_path, jp2)
     end

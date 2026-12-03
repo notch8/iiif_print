@@ -35,10 +35,9 @@ module IiifPrint
     def convert(destination, monochrome = false, options: nil)
       raise 'JP2 output not yet supported' if destination.end_with?('jp2')
       return convert_image(@path, destination, monochrome, options) unless jp2?
-      intermediate = jp2_to_tiff(@path)
-      convert_image(intermediate, destination, monochrome, options)
-    ensure
-      IiifPrint.remove_scratch_dir(intermediate, keep: @path)
+      Dir.mktmpdir do |dir|
+        convert_image(jp2_to_tiff(@path, dir), destination, monochrome, options)
+      end
     end
 
     private
@@ -52,8 +51,8 @@ module IiifPrint
       `#{cmd}`
     end
 
-    def jp2_to_tiff(source)
-      intermediate_path = File.join(Dir.mktmpdir, 'intermediate.tif')
+    def jp2_to_tiff(source, dir = Dir.mktmpdir)
+      intermediate_path = File.join(dir, 'intermediate.tif')
       jp2_cmd = "opj_decompress -i #{source} -o #{intermediate_path}"
       `#{jp2_cmd}`
       intermediate_path

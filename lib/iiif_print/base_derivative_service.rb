@@ -90,8 +90,8 @@ module IiifPrint
       end
     end
 
-    def jp2_to_intermediate
-      intermediate_path = File.join(Dir.mktmpdir, 'intermediate.tif')
+    def jp2_to_intermediate(dir = Dir.mktmpdir)
+      intermediate_path = File.join(dir, 'intermediate.tif')
       jp2_cmd = "opj_decompress -i #{@source_path} -o #{intermediate_path}"
       # make intermediate, then...
       `#{jp2_cmd}`
@@ -113,13 +113,11 @@ module IiifPrint
     #   the intermediate is deleted afterward
     def jp2_convert
       source_path = @source_path
-      # jp2 source -> intermediate
-      intermediate_path = jp2_to_intermediate
-      @source_path = intermediate_path
-      # intermediate -> PDF
-      im_convert
+      Dir.mktmpdir do |dir|
+        @source_path = jp2_to_intermediate(dir)
+        im_convert
+      end
     ensure
-      IiifPrint.remove_scratch_dir(intermediate_path, keep: source_path)
       @source_path = source_path
     end
 
