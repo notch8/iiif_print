@@ -78,18 +78,12 @@ RSpec.describe IiifPrint::TextExtraction::PageOCR do
   end
 
   describe "scratch files" do
-    let(:scratch_dirs) { [] }
-
-    before do
-      allow(Dir).to receive(:mktmpdir).and_wrap_original do |original, *args, &block|
-        original.call(*args, &block).tap { |dir| scratch_dirs << dir }
-      end
-    end
+    include_context 'with recorded scratch dirs'
 
     it "deletes the JP2 intermediate, the preprocessed image and the hOCR once the words are read" do
       ocr = described_class.new(example_gray_jp2)
       expect(ocr.words).not_to be_empty
-      expect(scratch_dirs.size).to eq 3
+      expect(scratch_dirs.size).to eq 2
       expect(scratch_dirs).to all(satisfy { |dir| !Dir.exist?(dir) })
       expect(ocr.path).to eq example_gray_jp2
     end
@@ -98,7 +92,7 @@ RSpec.describe IiifPrint::TextExtraction::PageOCR do
       ocr = described_class.new(example_gray_tiff)
       allow(IiifPrint::TextExtraction::HOCRReader).to receive(:new).and_raise(RuntimeError, 'unreadable')
       expect { ocr.words }.to raise_error(RuntimeError, 'unreadable')
-      expect(scratch_dirs.size).to eq 2
+      expect(scratch_dirs.size).to eq 1
       expect(scratch_dirs).to all(satisfy { |dir| !Dir.exist?(dir) })
       expect(ocr.path).to eq example_gray_tiff
     end

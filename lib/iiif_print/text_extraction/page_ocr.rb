@@ -20,8 +20,8 @@ module IiifPrint
         @additional_tesseract_options = additional_tesseract_options
       end
 
-      def run_ocr
-        outfile = File.join(Dir.mktmpdir, 'output_html')
+      def run_ocr(dir = Dir.mktmpdir)
+        outfile = File.join(dir, 'output_html')
         cmd = "OMP_THREAD_LIMIT=1 tesseract #{path} #{outfile}"
         cmd += " #{@additional_tesseract_options}" if @additional_tesseract_options.present?
         cmd += " hocr"
@@ -29,20 +29,17 @@ module IiifPrint
         outfile + '.hocr'
       end
 
-      # Reads the words, then deletes the preprocessed image and the hOCR, and points
-      #   path back at the source. The preprocessed image's dimensions are kept
-      #   for #width and #height first.
       def load_words
         source = @path
-        preprocess_image
-        html_path = run_ocr
-        reader = IiifPrint::TextExtraction::HOCRReader.new(html_path)
-        @words = reader.words
-        @plain = reader.text
-        identify
+        Dir.mktmpdir do |dir|
+          preprocess_image(dir)
+          reader = IiifPrint::TextExtraction::HOCRReader.new(run_ocr(dir))
+          @words = reader.words
+          @plain = reader.text
+          # width and height must come from the image Tesseract read, which dir's removal deletes
+          identify
+        end
       ensure
-        IiifPrint.remove_scratch_dir(html_path)
-        IiifPrint.remove_scratch_dir(@path, keep: source)
         @path = source
       end
 
@@ -86,10 +83,10 @@ module IiifPrint
 
       # transform the image into a one-bit TIFF for OCR; a one-bit JP2 is
       # converted too, since Leptonica cannot read JP2 at one bit per sample
-      def preprocess_image
+      def preprocess_image(dir = Dir.mktmpdir)
         tool = IiifPrint::ImageTool.new(@path)
         return if tool.metadata[:color] == 'monochrome' && tool.metadata[:content_type] != 'image/jp2'
-        intermediate_path = File.join(Dir.mktmpdir, 'monochrome-interim.tif')
+        intermediate_path = File.join(dir, 'monochrome-interim.tif')
         tool.convert(intermediate_path, true, options: IiifPrint.config.ocr_preprocess_options)
         @path = intermediate_path
       end
