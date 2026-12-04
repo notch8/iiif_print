@@ -51,3 +51,7 @@ pkg/
 # yard generated files
 .yardoc/
 doc/
+
+# Hyrax 5 test stack (Gemfile.hyrax5)
+Gemfile.hyrax5.lock
+.internal_test_app_hyrax5

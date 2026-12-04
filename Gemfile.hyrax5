@@ -1,0 +1,22 @@
+# Hyrax 5 / Rails 7.2 / Ruby 3 test stack; see README "Running the specs on Ruby 3".
+source 'https://rubygems.org'
+
+ENV['ENGINE_CART_DESTINATION'] ||= File.expand_path('.internal_test_app_hyrax5', __dir__)
+ENV['ENGINE_CART_RAILS_OPTIONS'] ||= "--template=#{File.expand_path('spec/test_app_templates/hyrax5_template.rb', __dir__)}"
+
+# Absolute, to match the `gemspec path:` engine_cart writes into the test app's Gemfile.
+gemspec path: __dir__
+
+group :development, :test do
+  gem 'coveralls', require: false
+end
+
+# Hyrax 5 pins sprockets 3.7.2, which calls ERB.new with positional args that erb 5+ removed.
+gem 'erb', '< 5'
+
+test_app_gemfile = File.join(ENV['ENGINE_CART_DESTINATION'], 'Gemfile')
+if File.exist?(test_app_gemfile)
+  eval_gemfile test_app_gemfile
+else
+  gem 'rails', '~> 7.2.0'
+end

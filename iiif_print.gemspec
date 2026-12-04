@@ -27,12 +27,10 @@ SUMMARY
   spec.add_dependency 'rdf-vocab', '~> 3.0'
 
   spec.add_development_dependency 'bixby'
-  spec.add_development_dependency 'database_cleaner', '~> 1.3'
+  spec.add_development_dependency 'database_cleaner', '>= 1.3', '< 3'
   spec.add_development_dependency 'engine_cart', '~> 2.2'
   spec.add_development_dependency "factory_bot", '~> 4.4'
   spec.add_development_dependency 'fcrepo_wrapper', '~> 0.5', '>= 0.5.1'
-  # TODO: We want to remove dependency on this
-  spec.add_development_dependency 'newspaper_works_fixtures', '~> 0.3', '>=0.3.1'
   spec.add_development_dependency 'rails-controller-testing', '~> 1'
   spec.add_development_dependency 'json-canonicalization', '0.3.1'
   spec.add_development_dependency 'rspec-rails'
