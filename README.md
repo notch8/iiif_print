@@ -327,6 +327,27 @@ The above will build the test application (if it doesn't already exist).  During
 
 To rebuild the test application, delete the `.internal_test_app` directory.
 
+## Running the specs on Ruby 3
+
+The Docker setup and CI above test against Hyrax 3 / Rails 5.2 on Ruby 2.7 (pinned by the tracked `Gemfile.lock`). To run the specs natively against Hyrax 5 / Rails 7.2 on Ruby 3.3+, use `Gemfile.hyrax5`, which builds its own test app in `.internal_test_app_hyrax5`.
+
+You need Bundler 2.7 (`gem install bundler:2.7.2`), plus Tesseract, ImageMagick and OpenJPEG on your `PATH`. The suite setup cleans Fedora and Solr, so start throwaway ones (not another app's):
+
+```shell
+docker run -d --name iiif_print_test_fcrepo -p 127.0.0.1:8987:8080 ghcr.io/samvera/fcrepo4:4.7.5
+docker run -d --name iiif_print_test_solr -p 127.0.0.1:8985:8983 \
+  -v "$PWD/spec/test_app_templates/solr/conf:/opt/solr/server/configsets/hyraxconf:ro" \
+  solr:7.7.2 solr-precreate hyrax_test /opt/solr/server/configsets/hyraxconf
+```
+
+Then run specs with `bin/rspec-hyrax5`, which bundles and generates the test app on first use:
+
+```shell
+bin/rspec-hyrax5 spec/iiif_print/image_tool_spec.rb spec/iiif_print/text_extraction/page_ocr_spec.rb
+```
+
+To rebuild that test app, delete `.internal_test_app_hyrax5`.
+
 ## Contributing
 
 If you're working on a PR for this project, create a feature branch off of `main`.

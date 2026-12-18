@@ -1,6 +1,5 @@
 # Test App Generator
 require 'rails/generators'
-require 'byebug'
 class TestAppGenerator < Rails::Generators::Base
   source_root File.expand_path('../../../spec/test_app_templates', __dir__)
 
@@ -13,6 +12,20 @@ class TestAppGenerator < Rails::Generators::Base
 
   def install_hyrax
     generate 'hyrax:install', '-f'
+    # hyrax:install adds gems (e.g. dotenv-rails) without bundling them
+    Bundler.with_unbundled_env do
+      run "bundle install"
+    end
+    use_wings_on_sqlite
+  end
+
+  # Hyrax 5 installs pure Valkyrie on Postgres; the specs use ActiveFedora models (Wings) and SQLite.
+  def use_wings_on_sqlite
+    return unless File.exist?(File.join(destination_root, '.env'))
+    gsub_file '.env', /^(DATABASE_URL|VALKYRIE_\w+)=.*\n/, ''
+    remove_file 'config/initializers/1_valkyrie.rb'
+    gsub_file 'config/initializers/hyrax.rb', 'config.disable_wings = true', 'config.disable_wings = false'
+    Dir[File.join(destination_root, 'db/migrate/*.valkyrie_engine.rb')].each { |f| remove_file f }
   end
 
   # TODO not sure why this doesnt work
