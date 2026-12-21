@@ -1,6 +1,6 @@
 FROM ghcr.io/notch8/dev-ops/samvera:e9200061 as hyku-base
 USER root
-RUN apk add --no-cache sqlite
+RUN apk add --no-cache sqlite vips-tools
 USER app
 
 RUN sh -l -c " \

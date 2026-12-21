@@ -3,6 +3,8 @@ require 'tmpdir'
 
 module IiifPrint
   class ImageTool
+    class CommandError < StandardError; end
+
     attr_accessor :path
 
     def initialize(path)
@@ -37,6 +39,22 @@ module IiifPrint
       return convert_image(@path, destination, monochrome, options) unless jp2?
       Dir.mktmpdir do |dir|
         convert_image(jp2_to_tiff(@path, dir), destination, monochrome, options)
+      end
+    end
+
+    # Write an 8-bit grayscale, Gaussian-blurred TIFF with libvips.
+    # @param destination [String] Path to the output TIFF
+    # @param sigma [Numeric] Gaussian blur sigma
+    # @raise [CommandError] when a command fails
+    def vips_gray_blur(destination, sigma)
+      Dir.mktmpdir do |dir|
+        # Open3 rejects Pathname, which Hyrax passes PageOCR.
+        source = jp2? ? jp2_to_tiff(@path, dir) : @path.to_s
+        gray = File.join(dir, 'gray.v')
+        [['colourspace', source, gray, 'b-w'], ['gaussblur', gray, destination.to_s, sigma.to_s]].each do |args|
+          output, status = Open3.capture2e('vips', *args)
+          raise CommandError, "vips #{args.first} failed (#{status}): #{output.lines.last(3).join}" unless status.success?
+        end
       end
     end
 

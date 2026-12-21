@@ -105,6 +105,13 @@ RSpec.describe IiifPrint::Configuration do
     end
   end
 
+  describe '#ocr_preprocess_vips_blur_sigma' do
+    it "is nil by default and can be configured" do
+      expect { config.ocr_preprocess_vips_blur_sigma = 1 }
+        .to change(config, :ocr_preprocess_vips_blur_sigma).from(nil).to(1)
+    end
+  end
+
   describe '#ocr_preprocess_options' do
     it "is nil by default and can be configured" do
       expect { config.ocr_preprocess_options = "-colorspace gray" }

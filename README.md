@@ -202,6 +202,10 @@ IiifPrint.config do |config|
   # ImageMagick options for the image Tesseract reads, in place of the default one-bit dithered TIFF.
   # A light blur on grayscale keeps halftone photographs from turning into specks Tesseract reads for hours.
   config.ocr_preprocess_options = '-colorspace gray -blur 0x1'
+
+  # Or do the same grayscale and blur with libvips (the `vips` command), much faster and with far less memory on large scans.
+  # Falls back to ImageMagick if libvips fails.
+  config.ocr_preprocess_vips_blur_sigma = 1
 end
 ```
 
