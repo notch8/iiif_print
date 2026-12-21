@@ -90,8 +90,8 @@ module IiifPrint
       end
     end
 
-    def jp2_to_intermediate
-      intermediate_path = File.join(Dir.mktmpdir, 'intermediate.tif')
+    def jp2_to_intermediate(dir = Dir.mktmpdir)
+      intermediate_path = File.join(dir, 'intermediate.tif')
       jp2_cmd = "opj_decompress -i #{@source_path} -o #{intermediate_path}"
       # make intermediate, then...
       `#{jp2_cmd}`
@@ -109,13 +109,16 @@ module IiifPrint
     end
 
     # convert JP2 source/primary file to PDF derivative, via
-    #   opj_decompress to intermediate TIFF, then ImageMagick6 convert
+    #   opj_decompress to intermediate TIFF, then ImageMagick6 convert;
+    #   the intermediate is deleted afterward
     def jp2_convert
-      # jp2 source -> intermediate
-      intermediate_path = jp2_to_intermediate
-      @source_path = intermediate_path
-      # intermediate -> PDF
-      im_convert
+      source_path = @source_path
+      Dir.mktmpdir do |dir|
+        @source_path = jp2_to_intermediate(dir)
+        im_convert
+      end
+    ensure
+      @source_path = source_path
     end
 
     def mime_type_for(extension)

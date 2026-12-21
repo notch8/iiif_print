@@ -21,6 +21,7 @@ EngineCart.load_application!
 require 'rspec/rails'
 require 'support/iiif_print_models'
 require 'support/controller_level_helpers'
+require 'support/scratch_dirs'
 require 'rspec/active_model/mocks'
 
 ActiveJob::Base.queue_adapter = :test
@@ -55,6 +56,11 @@ RSpec.configure do |config|
     DatabaseCleaner.clean_with(:truncation)
 
     begin
+      unless AdminSet.respond_to?(:find_or_create_default_admin_set_id)
+        # Hyrax 4+: also creates the permission template and activates the default workflow
+        Hyrax::AdminSetCreateService.find_or_create_default_admin_set
+        next
+      end
       # TODO: switch the below methods to use the appropriate services
       # rather than the deprecated methods currently being used.
       # ensure permission template actually exists in RDBMS:

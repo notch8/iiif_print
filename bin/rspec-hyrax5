@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run specs against Hyrax 5 / Rails 7.2 on Ruby 3; see README "Running the specs on Ruby 3".
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Blacklight 7's generators call Bundler.with_clean_env, which Bundler 4 removed.
+export BUNDLER_VERSION="${BUNDLER_VERSION:-2.7.2}"
+export BUNDLE_GEMFILE="$PWD/Gemfile.hyrax5"
+export FCREPO_URL="${FCREPO_URL:-http://127.0.0.1:8987}"
+export SOLR_URL="${SOLR_URL:-http://127.0.0.1:8985/solr}"
+# Hyrax 5's Valkyrie indexer (config/valkyrie_index.yml) wants the core URL; solr.yml appends it.
+export SOLR_TEST_URL="${SOLR_TEST_URL:-$SOLR_URL/hyrax_test}"
+
+bundle check > /dev/null || bundle install
+[ -d .internal_test_app_hyrax5 ] || bundle exec rake engine_cart:generate < /dev/null
+exec bundle exec rspec "$@"
