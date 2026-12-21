@@ -105,6 +105,26 @@ describe IiifPrint::ImageTool do
       expect(Dir.children(File.dirname(dest))).to eq ['blurred.tif']
     end
 
+    it "grays and blurs a Pathname source, as Hyrax passes PageOCR, leaving the source in place" do
+      dest = File.join(Dir.mktmpdir, 'blurred.tif')
+      described_class.new(Pathname.new(gray_tiff)).vips_gray_blur(dest, 1)
+      expect(described_class.new(dest).metadata).to include(color: 'gray', bits_per_component: 8)
+      expect(File.exist?(gray_tiff)).to be true
+    end
+
+    describe "the libvips scratch files" do
+      include_context 'with recorded scratch dirs'
+
+      it "are deleted with their directory for a JP2 source" do
+        dest = File.join(Dir.tmpdir, "blurred-#{SecureRandom.hex(4)}.tif")
+        described_class.new(Pathname.new(color_jp2)).vips_gray_blur(dest, 1)
+        expect(File.exist?(dest)).to be true
+        expect(scratch_dirs).not_to be_empty
+        expect(scratch_dirs).to all(satisfy { |dir| !Dir.exist?(dir) })
+        FileUtils.rm_f(dest)
+      end
+    end
+
     it "raises when libvips fails" do
       dest = File.join(Dir.mktmpdir, 'blurred.tif')
       allow(Open3).to receive(:capture2e).and_return(['vips: error', instance_double(Process::Status, success?: false, to_s: 'exit 1')])

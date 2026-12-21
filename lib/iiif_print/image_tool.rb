@@ -47,14 +47,15 @@ module IiifPrint
     # @param sigma [Numeric] Gaussian blur sigma
     # @raise [CommandError] when a command fails
     def vips_gray_blur(destination, sigma)
-      source = jp2? ? jp2_to_tiff(@path) : @path
-      gray = "#{destination}.gray.v"
-      [['colourspace', source, gray, 'b-w'], ['gaussblur', gray, destination, sigma.to_s]].each do |args|
-        output, status = Open3.capture2e('vips', *args)
-        raise CommandError, "vips #{args.first} failed (#{status}): #{output.lines.last(3).join}" unless status.success?
+      Dir.mktmpdir do |dir|
+        # Open3 rejects Pathname, which Hyrax passes PageOCR.
+        source = jp2? ? jp2_to_tiff(@path, dir) : @path.to_s
+        gray = File.join(dir, 'gray.v')
+        [['colourspace', source, gray, 'b-w'], ['gaussblur', gray, destination.to_s, sigma.to_s]].each do |args|
+          output, status = Open3.capture2e('vips', *args)
+          raise CommandError, "vips #{args.first} failed (#{status}): #{output.lines.last(3).join}" unless status.success?
+        end
       end
-    ensure
-      FileUtils.rm_f([gray, (source unless source == @path)].compact)
     end
 
     private
