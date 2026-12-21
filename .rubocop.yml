@@ -20,6 +20,7 @@ AllCops:
     - 'app/validators/iiif_print/publication_date_start_end_validator.rb'
     - 'app/validators/iiif_print/publication_date_validator.rb'
     - 'lib/iiif_print/data/work_derivatives.rb'
+    - 'lib/iiif_print/image_tool.rb'
     - 'lib/iiif_print/data/work_files.rb'
     - 'lib/iiif_print/ingest.rb'
     - 'lib/iiif_print/ingest/ndnp/batch_ingester.rb'
