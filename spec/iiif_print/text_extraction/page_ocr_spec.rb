@@ -135,16 +135,26 @@ RSpec.describe IiifPrint::TextExtraction::PageOCR do
     it "reads words from the image libvips makes" do
       ocr = described_class.new(example_gray_jp2)
       allow(Open3).to receive(:capture2e).and_call_original
+      ocr_inputs = []
+      allow(ocr).to receive(:run_ocr).and_wrap_original do |original, dir|
+        ocr_inputs << ocr.path
+        original.call(dir)
+      end
       words = ocr.words
-      expect(Open3).to have_received(:capture2e).with('vips', 'gaussblur', kind_of(String), ocr.path, '1')
+      expect(Open3).to have_received(:capture2e).with('vips', 'gaussblur', kind_of(String), ocr_inputs.first, '1')
       expect(words).not_to be_empty
     end
 
     it "falls back to ImageMagick when libvips fails" do
       ocr = described_class.new(example_gray_tiff)
       allow(Open3).to receive(:capture2e).and_return(['vips: error', instance_double(Process::Status, success?: false, to_s: 'exit 1')])
+      colors = []
+      allow(ocr).to receive(:run_ocr).and_wrap_original do |original, dir|
+        colors << IiifPrint::ImageTool.new(ocr.path).metadata[:color]
+        original.call(dir)
+      end
       expect(ocr.words).not_to be_empty
-      expect(IiifPrint::ImageTool.new(ocr.path).metadata[:color]).to eq 'monochrome'
+      expect(colors).to eq ['monochrome']
     end
   end
 
